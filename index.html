@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task & Motivation Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.min.css" rel="stylesheet">
+  <style id="app-style">
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.3s ease-in;
+    }
+    .task-item.completed .task-title {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+    .floating-button {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 50;
+      transition: transform 0.2s;
+    }
+    .floating-button:hover {
+      transform: scale(1.1);
+    }
+    @keyframes fadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    .fade-in {
+      animation: fadeIn 0.5s ease-in;
+    }
+    .quote-card {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+    .task-date {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+    @media (max-width: 640px) {
+      .container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      .floating-button {
+        bottom: 1.5rem;
+        right: 1.5rem;
+        width: 3.5rem;
+        height: 3.5rem;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <header class="bg-indigo-600 text-white shadow-lg sticky top-0 z-40">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <h1 class="text-2xl font-bold">Task & Motivation Assistant</h1>
+      <button id="menuButton" class="md:hidden text-white focus:outline-none">
+        <i class="fas fa-bars text-xl"></i>
+      </button>
+    </div>
+    <nav id="mainNav" class="hidden md:block bg-indigo-700 border-t border-indigo-500">
+      <div class="container mx-auto px-4">
+        <ul class="flex flex-col md:flex-row">
+          <li class="tab-link active py-2 px-4 md:px-6 hover:bg-indigo-800 cursor-pointer transition-colors" data-tab="tasks">
+            <i class="fas fa-tasks mr-2"></i>Tareas
+          </li>
+          <li class="tab-link py-2 px-4 md:px-6 hover:bg-indigo-800 cursor-pointer transition-colors" data-tab="reminders">
+            <i class="fas fa-bell mr-2"></i>Recordatorios
+          </li>
+          <li class="tab-link py-2 px-4 md:px-6 hover:bg-indigo-800 cursor-pointer transition-colors" data-tab="motivation">
+            <i class="fas fa-quote-right mr-2"></i>Motivación
+          </li>
+          <li class="tab-link py-2 px-4 md:px-6 hover:bg-indigo-800 cursor-pointer transition-colors" data-tab="whatsapp">
+            <i class="fab fa-whatsapp mr-2"></i>WhatsApp
+          </li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container mx-auto px-4 py-8">
+    <!-- Tasks Tab -->
+    <div id="tasks" class="tab-content active">
+      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-bold mb-4">Añadir Nueva Tarea</h2>
+        <form id="taskForm" class="space-y-4">
+          <div>
+            <label for="taskTitle" class="block text-sm font-medium text-gray-700 mb-1">Título</label>
+            <input type="text" id="taskTitle" name="taskTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+          </div>
+          <div>
+            <label for="taskDescription" class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+            <textarea id="taskDescription" name="taskDescription" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+          <div>
+            <label for="taskDueDate" class="block text-sm font-medium text-gray-700 mb-1">Fecha límite</label>
+            <input type="date" id="taskDueDate" name="taskDueDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+              Guardar Tarea
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-md p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-bold">Mis Tareas</h2>
+          <div class="task-filter">
+            <select id="taskFilter" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">Todas las tareas</option>
+              <option value="pending">Pendientes</option>
+              <option value="completed">Completadas</option>
+            </select>
+          </div>
+        </div>
+        <ul id="taskList" class="space-y-3">
+          <!-- Tasks will be dynamically added here -->
+        </ul>
+      </div>
+    </div>
+
+    <!-- Reminders Tab -->
+    <div id="reminders" class="tab-content">
+      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-bold mb-4">Mis Recordatorios</h2>
+        <div id="noReminders" class="text-center py-8 text-gray-500">
+          <i class="fas fa-bell-slash text-4xl mb-3"></i>
+          <p>Aún no tienes recordatorios. Añade uno nuevo usando el botón + abajo.</p>
+        </div>
+        <ul id="remindersList" class="space-y-4">
+          <!-- Reminders will be added here -->
+        </ul>
+      </div>
+    </div>
+
+    <!-- Motivation Tab -->
+    <div id="motivation" class="tab-content">
+      <div class="quote-card rounded-xl p-8 text-white mb-6">
+        <blockquote id="motivationalQuote" class="text-xl md:text-2xl italic mb-4 fade-in">
+          "Cargando frase motivacional..."
+        </blockquote>
+        <cite id="quoteAuthor" class="block text-right text-lg fade-in">- </cite>
+      </div>
+      <div class="flex justify-center">
+        <button id="newQuoteButton" class="px-6 py-3 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+          <i class="fas fa-sync-alt mr-2"></i>Actualizar ahora
+        </button>
+      </div>
+    </div>
+
+    <!-- WhatsApp Tab -->
+    <div id="whatsapp" class="tab-content">
+      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-bold mb-4">Enviar WhatsApp</h2>
+        <form id="whatsappForm" class="space-y-4">
+          <div>
+            <label for="contactSelect" class="block text-sm font-medium text-gray-700 mb-1">Contacto</label>
+            <select id="contactSelect" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="" disabled selected>Selecciona un contacto</option>
+              <option value="+1234567890">Juan Pérez</option>
+              <option value="+0987654321">María García</option>
+              <option value="+5555555555">Carlos López</option>
+              <option value="new">+ Añadir nuevo contacto</option>
+            </select>
+          </div>
+          <div>
+            <label for="whatsappMessage" class="block text-sm font-medium text-gray-700 mb-1">Mensaje</label>
+            <textarea id="whatsappMessage" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required></textarea>
+          </div>
+          <div>
+            <label class="flex items-center">
+              <input type="checkbox" id="scheduleMessage" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+              <span class="ml-2 text-sm text-gray-600">Programar envío</span>
+            </label>
+          </div>
+          <div id="scheduleOptions" class="hidden space-y-3">
+            <div>
+              <label for="scheduleDate" class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+              <input type="date" id="scheduleDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+              <label for="scheduleTime" class="block text-sm font-medium text-gray-700 mb-1">Hora</label>
+              <input type="time" id="scheduleTime" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors">
+              <i class="fab fa-whatsapp mr-2"></i>Enviar Mensaje
+            </button>
+          </div>
+        </form>
+      </div>
+      <div class="bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-xl font-bold mb-4">Mensajes Programados</h2>
+        <div id="noScheduledMessages" class="text-center py-8 text-gray-500">
+          <i class="far fa-calendar-alt text-4xl mb-3"></i>
+          <p>No tienes mensajes programados</p>
+        </div>
+        <ul id="scheduledMessagesList" class="space-y-3 hidden">
+          <!-- Scheduled messages will appear here -->
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add New Item Floating Button -->
+  <button id="addButton" class="floating-button bg-indigo-600 hover:bg-indigo-700 text-white w-14 h-14 rounded-full shadow-lg flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+    <i class="fas fa-plus text-2xl"></i>
+  </button>
+
+  <!-- Add Task Modal -->
+  <div id="taskModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold" id="modalTitle">Nueva Tarea</h3>
+        <button class="modal-close text-gray-400 hover:text-gray-500 focus:outline-none">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="modalTaskForm" class="space-y-4">
+        <input type="hidden" id="modalTaskId">
+        <div>
+          <label for="modalTaskTitle" class="block text-sm font-medium text-gray-700 mb-1">Título</label>
+          <input type="text" id="modalTaskTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+        <div>
+          <label for="modalTaskDescription" class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+          <textarea id="modalTaskDescription" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div>
+          <label for="modalTaskDueDate" class="block text-sm font-medium text-gray-700 mb-1">Fecha límite</label>
+          <input type="date" id="modalTaskDueDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" class="modal-close px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Reminder Modal -->
+  <div id="reminderModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold">Nuevo Recordatorio</h3>
+        <button class="modal-close text-gray-400 hover:text-gray-500 focus:outline-none">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="reminderForm" class="space-y-4">
+        <div>
+          <label for="reminderTitle" class="block text-sm font-medium text-gray-700 mb-1">Título</label>
+          <input type="text" id="reminderTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+        <div>
+          <label for="reminderDate" class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+          <input type="date" id="reminderDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+        <div>
+          <label for="reminderTime" class="block text-sm font-medium text-gray-700 mb-1">Hora</label>
+          <input type="time" id="reminderTime" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+        <div>
+          <label for="reminderMessage" class="block text-sm font-medium text-gray-700 mb-1">Mensaje</label>
+          <textarea id="reminderMessage" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" class="modal-close px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Contact Modal -->
+  <div id="contactModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold">Nuevo Contacto</h3>
+        <button class="modal-close text-gray-400 hover:text-gray-500 focus:outline-none">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="contactForm" class="space-y-4">
+        <div>
+          <label for="contactName" class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+          <input type="text" id="contactName" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+        <div>
+          <label for="contactPhone" class="block text-sm font-medium text-gray-700 mb-1">Número de WhatsApp</label>
+          <input type="tel" id="contactPhone" placeholder="+123456789" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+          <p class="text-sm text-gray-500 mt-1">Incluye el código de país (ej. +34 para España)</p>
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" class="modal-close px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.32/dist/sweetalert2.all.min.js"></script>
+  <script id="app-script">
+    document.addEventListener('DOMContentLoaded', function() {
+      // Tab navigation
+      const tabLinks = document.querySelectorAll('.tab-link');
+      const tabContents = document.querySelectorAll('.tab-content');
+      const menuButton = document.getElementById('menuButton');
+      const mainNav = document.getElementById('mainNav');
+      let currentTab = 'tasks';
+
+      function showTab(tabId) {
+        tabContents.forEach(tab => {
+          tab.classList.remove('active');
+        });
+        tabLinks.forEach(link => {
+          link.classList.remove('active');
+        });
+        
+        document.getElementById(tabId).classList.add('active');
+        document.querySelector(`.tab-link[data-tab="${tabId}"]`).classList.add('active');
+        currentTab = tabId;
+        
+        // Hide mobile menu after selection
+        if (window.innerWidth < 768) {
+          mainNav.classList.add('hidden');
+        }
+      }
+
+      tabLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          showTab(link.dataset.tab);
+        });
+      });
+
+      menuButton.addEventListener('click', () => {
+        mainNav.classList.toggle('hidden');
+      });
+
+      // Ensure menu is visible on larger screens
+      window.addEventListener('resize', () => {
+        if (window.innerWidth >= 768) {
+          mainNav.classList.remove('hidden');
+        } else {
+          mainNav.classList.add('hidden');
+        }
+      });
+
+      // Tasks functionality
+      const taskForm = document.getElementById('taskForm');
+      const taskList = document.getElementById('taskList');
+      const taskFilter = document.getElementById('taskFilter');
+      const addButton = document.getElementById('addButton');
+      const taskModal = document.getElementById('taskModal');
+      const modalCloseButtons = document.querySelectorAll('.modal-close');
+      const modalTaskForm = document.getElementById('modalTaskForm');
+
+      // Load tasks from localStorage
+      let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+      
+      function renderTasks(filterType = 'all') {
+        taskList.innerHTML = '';
+        
+        let filteredTasks = tasks;
+        if (filterType === 'pending') {
+          filteredTasks = tasks.filter(task => !task.completed);
+        } else if (filterType === 'completed') {
+          filteredTasks = tasks.filter(task => task.completed);
+        }
+        
+        if (filteredTasks.length === 0) {
+          taskList.innerHTML = `
+            <li class="text-center py-8 text-gray-500">
+              <i class="fas fa-clipboard-list text-4xl mb-3"></i>
+              <p>No hay tareas ${filterType === 'all' ? '' : filterType === 'pending' ? 'pendientes' : 'completadas'}</p>
+            </li>
+          `;
+          return;
+        }
+        
+        filteredTasks.forEach(task => {
+          const taskItem = document.createElement('li');
+          taskItem.className = `task-item bg-gray-50 p-4 rounded-lg shadow-sm border border-gray-200 ${task.completed ? 'completed' : ''}`;
+          taskItem.dataset.id = task.id;
+          
+          let dueDateText = '';
+          if (task.dueDate) {
+            const dueDate = new Date(task.dueDate);
+            dueDateText = `<div class="task-date"><i class="far fa-calendar-alt mr-1"></i>${dueDate.toLocaleDateString()}</div>`;
+          }
+          
+          taskItem.innerHTML = `
+            <div class="flex items-start justify-between">
+              <div class="flex items-start space-x-3">
+                <input type="checkbox" class="task-checkbox mt-1" ${task.completed ? 'checked' : ''}>
+                <div>
+                  <h3 class="task-title font-semibold">${task.title}</h3>
+                  <p class="text-gray-600 text-sm">${task.description || ''}</p>
+                  ${dueDateText}
+                </div>
+              </div>
+              <div class="flex space-x-2">
+                <button class="edit-task text-blue-500 hover:text-blue-700">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="delete-task text-red-500 hover:text-red-700">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </div>
+            </div>
+          `;
+          
+          taskList.appendChild(taskItem);
+          
+          // Add event listeners for the buttons
+          const checkbox = taskItem.querySelector('.task-checkbox');
+          checkbox.addEventListener('change', () => {
+            toggleTaskCompletion(task.id);
+          });
+          
+          const editButton = taskItem.querySelector('.edit-task');
+          editButton.addEventListener('click', () => {
+            editTask(task.id);
+          });
+          
+          const deleteButton = taskItem.querySelector('.delete-task');
+          deleteButton.addEventListener('click', () => {
+            deleteTask(task.id);
+          });
+        });
+      }
+      
+      function addTask(title, description, dueDate) {
+        const newTask = {
+          id: Date.now().toString(),
+          title,
+          description,
+          dueDate,
+          completed: false,
+          createdAt: new Date().toISOString()
+        };
+        
+        tasks.push(newTask);
+        saveTasks();
+        renderTasks(taskFilter.value);
+      }
+      
+      function toggleTaskCompletion(taskId) {
+        tasks = tasks.map(task => {
+          if (task.id === taskId) {
+            return { ...task, completed: !task.completed };
+          }
+          return task;
+        });
+        
+        saveTasks();
+        renderTasks(taskFilter.value);
+      }
+      
+      function editTask(taskId) {
+        const task = tasks.find(task => task.id === taskId);
+        if (!task) return;
+        
+        document.getElementById('modalTaskId').value = task.id;
+        document.getElementById('modalTaskTitle').value = task.title;
+        document.getElementById('modalTaskDescription').value = task.description || '';
+        document.getElementById('modalTaskDueDate').value = task.dueDate || '';
+        
+        document.getElementById('modalTitle').textContent = 'Editar Tarea';
+        taskModal.classList.remove('hidden');
+      }
+      
+      function deleteTask(taskId) {
+        Swal.fire({
+          title: '¿Estás seguro?',
+          text: "Esta acción no se puede deshacer",
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#4F46E5',
+          cancelButtonColor: '#d33',
+          confirmButtonText: 'Sí, eliminar',
+          cancelButtonText: 'Cancelar'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            tasks = tasks.filter(task => task.id !== taskId);
+            saveTasks();
+            renderTasks(taskFilter.value);
+            Swal.fire(
+              '¡Eliminado!',
+              'La tarea ha sido eliminada.',
+              'success'
+            );
+          }
+        });
+      }
+      
+      function saveTasks() {
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+      }
+      
+      taskForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const title = document.getElementById('taskTitle').value;
+        const description = document.getElementById('taskDescription').value;
+        const dueDate = document.getElementById('taskDueDate').value;
+        
+        addTask(title, description, dueDate);
+        taskForm.reset();
+        
+        Swal.fire({
+          title: '¡Tarea añadida!',
+          icon: 'success',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 3000
+        });
+      });
+      
+      modalTaskForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const taskId = document.getElementById('modalTaskId').value;
+        const title = document.getElementById('modalTaskTitle').value;
+        const description = document.getElementById('modalTaskDescription').value;
+        const dueDate = document.getElementById('modalTaskDueDate').value;
+        
+        if (taskId) {
+          // Edit existing task
+          tasks = tasks.map(task => {
+            if (task.id === taskId) {
+              return {
+                ...task,
+                title,
+                description,
+                dueDate,
+                updatedAt: new Date().toISOString()
+              };
+            }
+            return task;
+          });
+          
+          Swal.fire({
+            title: '¡Tarea actualizada!',
+            icon: 'success',
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000
+          });
+        } else {
+          // Add new task
+          addTask(title, description, dueDate);
+        }
+        
+        saveTasks();
+        renderTasks(taskFilter.value);
+        taskModal.classList.add('hidden');
+        modalTaskForm.reset();
+      });
+      
+      taskFilter.addEventListener('change', () => {
+        renderTasks(taskFilter.value);
+      });
+      
+      modalCloseButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.fixed').forEach(modal => {
+            modal.classList.add('hidden');
+          });
+        });
+      });
+
+      // Reminders functionality
+      const remindersList = document.getElementById('remindersList');
+      const reminderForm = document.getElementById('reminderForm');
+      const reminderModal = document.getElementById('reminderModal');
+      const noRemindersEl = document.getElementById('noReminders');
+      
+      let reminders = JSON.parse(localStorage.getItem('reminders')) || [];
+      
+      // Check for due reminders periodically
+      setInterval(checkReminders, 60000); // Check every minute
+      
+      function checkReminders() {
+        const now = new Date();
+        reminders.forEach(reminder => {
+          const reminderTime = new Date(`${reminder.date}T${reminder.time}`);
+          
+          // Check if reminder is due (within the last minute)
+          if (!reminder.notified && reminderTime <= now && reminderTime > new Date(now.getTime() - 60000)) {
+            showReminderNotification(reminder);
+            // Mark as notified
+            reminder.notified = true;
+            saveReminders();
+          }
+        });
+      }
+      
+      function showReminderNotification(reminder) {
+        // Request permission if not already granted
+        if (Notification.permission !== 'granted') {
+          Notification.requestPermission().then(permission => {
+            if (permission === 'granted') {
+              createNotification(reminder);
+            }
+          });
+        } else {
+          createNotification(reminder);
+        }
+      }
+      
+      function createNotification(reminder) {
+        const notification = new Notification(reminder.title, {
+          body: reminder.message || '¡Es hora de tu recordatorio!',
+          icon: '/favicon.ico'
+        });
+        
+        notification.onclick = () => {
+          window.focus();
+        };
+      }
+      
+      function renderReminders() {
+        if (reminders.length === 0) {
+          noRemindersEl.classList.remove('hidden');
+          remindersList.classList.add('hidden');
+          return;
+        }
+        
+        noRemindersEl.classList.add('hidden');
+        remindersList.classList.remove('hidden');
+        remindersList.innerHTML = '';
+        
+        reminders.forEach(reminder => {
+          const reminderDate = new Date(`${reminder.date}T${reminder.time}`);
+          const now = new Date();
+          const isPast = reminderDate < now;
+          
+          const reminderItem = document.createElement('li');
+          reminderItem.className = `bg-gray-50 p-4 rounded-lg shadow-sm border ${isPast ? 'border-red-200' : 'border-gray-200'}`;
+          reminderItem.dataset.id = reminder.id;
+          
+          reminderItem.innerHTML = `
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="font-semibold">${reminder.title}</h3>
+                <p class="text-gray-600 text-sm">${reminder.message || ''}</p>
+                <div class="text-sm ${isPast ? 'text-red-500' : 'text-indigo-500'}">
+                  <i class="far fa-clock mr-1"></i>
+                  ${reminderDate.toLocaleDateString()} a las ${reminder.time}
+                  ${reminder.notified ? '<span class="ml-2 text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded">Notificado</span>' : ''}
+                </div>
+              </div>
+              <div class="flex space-x-2">
+                <button class="delete-reminder text-red-500 hover:text-red-700">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </div>
+            </div>
+          `;
+          
+          remindersList.appendChild(reminderItem);
+          
+          // Add event listener for delete button
+          const deleteButton = reminderItem.querySelector('.delete-reminder');
+          deleteButton.addEventListener('click', () => {
+            deleteReminder(reminder.id);
+          });
+        });
+      }
+      
+      function addReminder(title, date, time, message) {
+        const newReminder = {
+          id: Date.now().toString(),
+          title,
+          date,
+          time,
+          message,
+          notified: false,
+          createdAt: new Date().toISOString()
+        };
+        
+        reminders.push(newReminder);
+        saveReminders();
+        renderReminders();
+      }
+      
+      function deleteReminder(reminderId) {
+        Swal.fire({
+          title: '¿Eliminar recordatorio?',
+          text: "Esta acción no se puede deshacer",
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#4F46E5',
+          cancelButtonColor: '#d33',
+          confirmButtonText: 'Sí, eliminar',
+          cancelButtonText: 'Cancelar'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            reminders = reminders.filter(reminder => reminder.id !== reminderId);
+            saveReminders();
+            renderReminders();
+            Swal.fire(
+              '¡Eliminado!',
+              'El recordatorio ha sido eliminado.',
+              'success'
+            );
+          }
+        });
+      }
+      
+      function saveReminders() {
+        localStorage.setItem('reminders', JSON.stringify(reminders));
+      }
+      
+      reminderForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const title = document.getElementById('reminderTitle').value;
+        const date = document.getElementById('reminderDate').value;
+        const time = document.getElementById('reminderTime').value;
+        const message = document.getElementById('reminderMessage').value;
+        
+        addReminder(title, date, time, message);
+        reminderForm.reset();
+        reminderModal.classList.add('hidden');
+        
+        Swal.fire({
+          title: '¡Recordatorio creado!',
+          text: 'Se te notificará en el momento indicado.',
+          icon: 'success',
+        });
+      });
+
+      // Motivation Quote functionality
+      const quoteEl = document.getElementById('motivationalQuote');
+      const authorEl = document.getElementById('quoteAuthor');
+      const newQuoteButton = document.getElementById('newQuoteButton');
+      
+      async function fetchRandomQuote() {
+        try {
+          const response = await fetch('https://api.quotable.io/random');
+          if (!response.ok) {
+            throw new Error('No se pudo obtener la frase');
+          }
+          const data = await response.json();
+          return {
+            quote: data.content,
+            author: data.author
+          };
+        } catch (error) {
+          console.error('Error al obtener la frase:', error);
+          // Fallback quotes
+          const fallbackQuotes = [
+            { quote: "La constancia vence lo que la dicha no alcanza.", author: "Proverbio español" },
+            { quote: "El único modo de hacer un gran trabajo es amar lo que haces.", author: "Steve Jobs" },
+            { quote: "Todo parece imposible hasta que se hace.", author: "Nelson Mandela" }
+          ];
+          return fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)];
+        }
+      }
+      
+      async function updateQuote() {
+        newQuoteButton.disabled = true;
+        newQuoteButton.innerHTML = '<i class="fas fa-sync-alt fa-spin mr-2"></i>Actualizando...';
+        
+        try {
+          const { quote, author } = await fetchRandomQuote();
+          
+          quoteEl.classList.remove('fade-in');
+          authorEl.classList.remove('fade-in');
+          
+          setTimeout(() => {
+            quoteEl.textContent = `"${quote}"`;
+            authorEl.textContent = `- ${author}`;
+            
+            quoteEl.classList.add('fade-in');
+            authorEl.classList.add('fade-in');
+            
+            newQuoteButton.disabled = false;
+            newQuoteButton.innerHTML = '<i class="fas fa-sync-alt mr-2"></i>Actualizar ahora';
+          }, 200);
+        } catch (error) {
+          console.error('Error:', error);
+          newQuoteButton.disabled = false;
+          newQuoteButton.innerHTML = '<i class="fas fa-sync-alt mr-2"></i>Actualizar ahora';
+          Swal.fire({
+            title: 'Error',
+            text: 'No se pudo cargar una nueva frase. Inténtalo de nuevo más tarde.',
+            icon: 'error'
+          });
+        }
+      }
+      
+      newQuoteButton.addEventListener('click', updateQuote);
+
+      // WhatsApp functionality
+      const contactSelect = document.getElementById('contactSelect');
+      const whatsappForm = document.getElementById('whatsappForm');
+      const scheduleMessageCheck = document.getElementById('scheduleMessage');
+      const scheduleOptions = document.getElementById('scheduleOptions');
+      const contactForm = document.getElementById('contactForm');
+      const contactModal = document.getElementById('contactModal');
+      
+      // Contacts from localStorage
+      let contacts = JSON.parse(localStorage.getItem('contacts')) || [];
+      
+      function renderContacts() {
+        // Keep only the default "Add new contact" option
+        while (contactSelect.options.length > 1) {
+          contactSelect.remove(1);
+        }
+        
+        contacts.forEach(contact => {
+          const option = document.createElement('option');
+          option.value = contact.phone;
+          option.textContent = contact.name;
+          // Insert before the "Add new" option
+          contactSelect.insertBefore(option, contactSelect.lastChild);
+        });
+      }
+      
+      function addContact(name, phone) {
+        const newContact = {
+          id: Date.now().toString(),
+          name,
+          phone
+        };
+        
+        contacts.push(newContact);
+        saveContacts();
+        renderContacts();
+      }
+      
+      function saveContacts() {
+        localStorage.setItem('contacts', JSON.stringify(contacts));
+      }
+      
+      contactSelect.addEventListener('change', function() {
+        if (this.value === 'new') {
+          contactModal.classList.remove('hidden');
+          this.selectedIndex = 0; // Reset selection
+        }
+      });
+      
+      contactForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const name = document.getElementById('contactName').value;
+        const phone = document.getElementById('contactPhone').value;
+        
+        // Validate phone number
+        if (!phone.startsWith('+')) {
+          Swal.fire({
+            title: 'Formato incorrecto',
+            text: 'Por favor, incluye el código de país empezando con +',
+            icon: 'error'
+          });
+          return;
+        }
+        
+        addContact(name, phone);
+        contactForm.reset();
+        contactModal.classList.add('hidden');
+        
+        Swal.fire({
+          title: '¡Contacto añadido!',
+          icon: 'success',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 3000
+        });
+      });
+      
+      scheduleMessageCheck.addEventListener('change', function() {
+        if (this.checked) {
+          scheduleOptions.classList.remove('hidden');
+          
+          // Set min date to today
+          const today = new Date().toISOString().split('T')[0];
+          document.getElementById('scheduleDate').min = today;
+        } else {
+          scheduleOptions.classList.add('hidden');
+        }
+      });
+      
+      whatsappForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const phone = contactSelect.value;
+        const message = document.getElementById('whatsappMessage').value;
+        const isScheduled = scheduleMessageCheck.checked;
+        
+        if (!phone) {
+          Swal.fire({
+            title: 'Error',
+            text: 'Por favor, selecciona un contacto',
+            icon: 'error'
+          });
+          return;
+        }
+        
+        if (isScheduled) {
+          const scheduleDate = document.getElementById('scheduleDate').value;
+          const scheduleTime = document.getElementById('scheduleTime').value;
+          
+          if (!scheduleDate || !scheduleTime) {
+            Swal.fire({
+              title: 'Error',
+              text: 'Por favor, selecciona fecha y hora para el mensaje programado',
+              icon: 'error'
+            });
+            return;
+          }
+          
+          // Here we would save the scheduled message
+          Swal.fire({
+            title: 'Mensaje programado',
+            text: `Tu mensaje será enviado el ${scheduleDate} a las ${scheduleTime}`,
+            icon: 'success'
+          });
+        } else {
+          // Open WhatsApp with the message
+          const encodedMessage = encodeURIComponent(message);
+          const whatsappUrl = `https://wa.me/${phone.replace('+', '')}?text=${encodedMessage}`;
+          
+          // Open in new tab
+          window.open(whatsappUrl, '_blank');
+          
+          Swal.fire({
+            title: 'Redirigiendo a WhatsApp...',
+            text: 'Serás redirigido a WhatsApp para enviar el mensaje.',
+            icon: 'info',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        }
+        
+        this.reset();
+        scheduleOptions.classList.add('hidden');
+        scheduleMessageCheck.checked = false;
+      });
+
+      // Floating button functionality
+      addButton.addEventListener('click', function() {
+        switch(currentTab) {
+          case 'tasks':
+            document.getElementById('modalTaskId').value = '';
+            document.getElementById('modalTaskTitle').value = '';
+            document.getElementById('modalTaskDescription').value = '';
+            document.getElementById('modalTaskDueDate').value = '';
+            document.getElementById('modalTitle').textContent = 'Nueva Tarea';
+            taskModal.classList.remove('hidden');
+            break;
+          case 'reminders':
+            // Set default time to next hour
+            const now = new Date();
+            const nextHour = new Date(now.getTime() + 3600000);
+            const formattedDate = nextHour.toISOString().split('T')[0];
+            const formattedTime = `${String(nextHour.getHours()).padStart(2, '0')}:${String(nextHour.getMinutes()).padStart(2, '0')}`;
+            
+            document.getElementById('reminderDate').value = formattedDate;
+            document.getElementById('reminderTime').value = formattedTime;
+            reminderModal.classList.remove('hidden');
+            break;
+          case 'whatsapp':
+            contactModal.classList.remove('hidden');
+            break;
+          default:
+            break;
+        }
+      });
+
+      // Initial renders
+      renderTasks();
+      renderReminders();
+      renderContacts();
+      updateQuote(); // Load first quote
+      
+      // Check for notifications permission
+      if (Notification.permission !== 'granted') {
+        Notification.requestPermission();
+      }
+    });
+  </script>
+</body>
+</html>
